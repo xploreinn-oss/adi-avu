@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>A Christmas Wonderland for Avuu</title>
+<meta name="claude:search" content="An explorable 3D Christmas town game. Walk two characters through snow, visit a photo museum and Santa, find hidden gifts and reach a giant tree.">
+<style>/*FONTS*/
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#060b1c;font-family:system-ui,sans-serif;color:#f4f7ff;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+h1,h2{font-family:"Mountains of Christmas",Georgia,serif;color:#ffdf9e}
+.hand{font-family:Kalam,cursive;white-space:pre-line;line-height:1.55}
+.btn{display:inline-block;border:1px solid #ffdf9e;background:linear-gradient(#b51d2b,#7c0f1c);color:#fff5da;border-radius:99px;padding:13px 24px;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;box-shadow:0 0 22px #ffb34755}
+button{font-family:inherit;touch-action:manipulation}
+#loader{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#060b1c;text-align:center;padding:30px}
+#loader div{width:min(260px,70vw);height:6px;background:#ffffff22;border-radius:9px}#bar{display:block;height:100%;width:0;background:#ffdf9e;border-radius:9px;transition:width .3s}
+#title{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(env(safe-area-inset-top) + 7vh) 22px calc(env(safe-area-inset-bottom) + 7vh);background:linear-gradient(#060b1ccc,transparent 35%,transparent 60%,#060b1cee);transition:opacity 1s}
+#title.gone{opacity:0;pointer-events:none}#title h1{font-size:clamp(34px,8vw,68px);line-height:1.1;text-shadow:0 0 30px #ffb34788}
+#title p{max-width:440px;margin:0 auto 20px;font-size:19px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;transition:opacity .5s}#hud.hide{opacity:0;visibility:hidden}
+#hud button{pointer-events:auto}
+.round{width:54px;height:54px;border-radius:50%;border:1px solid #ffffff44;background:#0d1838cc;color:#fff;font-size:21px;cursor:pointer}
+.round small{display:block;font-size:9px}.round.on{background:#b51d2b}
+#side{position:absolute;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:9px}
+#zoom{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 74px);display:flex;flex-direction:column;gap:8px}#zoom button{width:40px;height:40px}
+#top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;align-items:center}
+.pill{background:#0d1838cc;border:1px solid #ffffff33;border-radius:99px;padding:9px 13px;font-size:13px}
+#goal{position:absolute;left:60px;top:calc(env(safe-area-inset-top) + 62px);max-width:min(340px,calc(100% - 70px));display:flex;gap:8px;align-items:center;color:#fff;cursor:pointer}#goal[hidden]{display:none}#arrow{flex:none;width:16px;height:19px;background:#ffdf9e;clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%)}#goaltext{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#map{width:100%;max-width:380px;aspect-ratio:1}.places{display:grid;grid-template-columns:1fr 1fr;gap:7px}.places button{background:#0d1838;color:#fff;border:1px solid #ffffff44;border-radius:10px;padding:10px 6px;font-size:13px;cursor:pointer}#arrow{display:inline-block;color:#ffdf9e;font-size:17px}
+#gear{width:42px;height:42px;margin-left:auto;flex:none}#count{flex:none}
+#caption{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 190px);width:min(420px,70vw);text-align:center;font:700 23px "Mountains of Christmas",serif;text-shadow:0 2px 8px #000,0 0 3px #000;opacity:0;transition:opacity .6s;pointer-events:none}#caption.on{opacity:1}
+#act{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 282px);display:none;white-space:nowrap}#act.show{display:block}
+#mbar{position:fixed;z-index:8;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:none;gap:7px;flex-wrap:wrap;justify-content:center}#mbar.show{display:flex}body.moment #joy{display:none}#mbar .btn{padding:11px 15px;font-size:14px}#mbar .sel{outline:2px solid #ffdf9e}
+.menu{display:flex;flex-direction:column;gap:9px}.menu .btn{display:flex;justify-content:space-between;gap:16px}.btn:disabled{opacity:.4}
+#mbar .start{font-size:18px;padding:14px 26px}#mbar .pill{align-self:center}
+@media(max-height:700px){#side .round{width:46px;height:46px}#side{gap:6px}}
+#joy{position:fixed;z-index:4;width:112px;height:112px;margin:-56px;left:80px;top:calc(100% - 100px);border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;pointer-events:none;display:none}
+#joy i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:#ffffffcc}#joy.on{border-color:#ffdf9e}
+@media(pointer:coarse){#joy{display:block}}
+#modal{position:fixed;inset:0;z-index:20;background:#030818dd;display:none;align-items:center;justify-content:center;padding:16px}#modal.show{display:flex}
+#card{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;background:#101c40;border:1px solid #ffdf9e88;border-radius:18px;padding:44px 24px 24px;text-align:center;animation:pop .45s ease}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+#card h2{font-size:32px;margin-bottom:14px}#card p{margin-bottom:18px;font-size:17px}
+#card label{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:14px 0}
+.x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:#0006;color:#fff;cursor:pointer;z-index:2}
+.paper #card{background:radial-gradient(#fbf0cf,#dcbd80);color:#4a2410}.paper h2{color:#8c1c22!important}
+.sheet{text-align:left;font-size:17px;margin-bottom:18px;-webkit-user-select:text;user-select:text;animation:unfold 1.2s ease;transform-origin:top}
+@keyframes unfold{from{transform:perspective(800px) rotateX(-80deg);opacity:0}}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.viewer #card{width:min(900px,100%);background:#070d22}.viewer img{max-width:100%;max-height:68vh;border:8px solid #e9b44c;border-radius:4px;margin-bottom:12px}.viewer small{display:block;opacity:.6}
+.bare #card{background:none;border:0}
+.env{position:relative;margin:80px auto 30px;width:min(320px,80vw);height:200px;background:#e8d2a0;border-radius:6px;box-shadow:0 20px 50px #000a;cursor:pointer;perspective:600px}
+.env span{position:absolute;bottom:22px;left:0;right:0;font:28px Kalam,cursive;color:#5a2a14}
+.flap{position:absolute;inset:0 0 auto;height:115px;background:#d6bb83;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .9s}
+.seal{position:absolute;left:50%;top:82px;width:62px;height:62px;margin-left:-31px;border-radius:50%;background:radial-gradient(#d13341,#7c0f1c);color:#ffdf9e;font-size:30px;line-height:62px;box-shadow:0 3px 8px #0007;transition:.5s;z-index:1}
+.env.open .flap{transform:rotateX(180deg)}.env.open .seal{opacity:0;transform:scale(1.8)}
+#final{position:fixed;inset:0;z-index:12;display:flex;align-items:flex-end;justify-content:center;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);opacity:0;pointer-events:none;transition:opacity 2s}
+#final.show{opacity:1;pointer-events:auto}#final div{width:min(520px,100%);max-height:52%;overflow:auto;background:#0a1232b8;border:1px solid #ffdf9e88;border-radius:18px;padding:20px;text-align:center}
+#finaltext{font-size:15px}#final h1{font-size:clamp(30px,8vw,46px);margin:12px 0;text-shadow:0 0 25px #ff5a78}
+#fade{position:fixed;inset:0;z-index:25;background:#060b1c;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1;pointer-events:auto}
+#together{margin-top:10px}#together[hidden],#mp[hidden]{display:none}
+.round[hidden]{display:none}
+#side2{position:absolute;right:calc(env(safe-area-inset-right) + 72px);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:9px}
+#mp{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 108px)}#mpstatus{color:#fff;cursor:pointer}
+#game{position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 150px);display:none;background:#0d1838ee;border:1px solid #ffdf9e;border-radius:14px;padding:8px 16px;text-align:center;font-size:14px;white-space:nowrap}#game.show{display:block}
+#invite{position:fixed;z-index:24;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 210px);max-width:430px;margin:auto;display:none;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;background:#101c40;border:1px solid #ffdf9e;border-radius:16px;padding:14px}#invite.show{display:flex}#invite span{width:100%;text-align:center}
+#blind{position:fixed;inset:0;z-index:19;background:#060b1c;display:none;align-items:center;justify-content:center;font:700 34px "Mountains of Christmas",serif;color:#ffdf9e}#blind.on{display:flex}
+input[type=text],#code,#msg{font:inherit;font-size:16px;padding:11px 14px;border-radius:99px;border:1px solid #ffdf9e88;background:#0d1838;color:#fff;-webkit-user-select:text;user-select:text}
+#code{text-transform:uppercase;text-align:center;letter-spacing:4px;width:200px;margin-bottom:12px}#chat{display:flex;gap:8px;margin-top:10px}#msg{flex:1;min-width:0}#log{text-align:left;font-size:13px;margin-top:10px;overflow-wrap:anywhere}
+.link{font-size:13px!important;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.wheel{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px}.wheel button{background:#0d1838;color:#fff;border:1px solid #ffffff44;border-radius:12px;padding:8px 2px;font-size:11px;cursor:pointer}.wheel b{display:block;font-size:24px}
+#pbar{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 345px);display:none;flex-direction:column;gap:8px;align-items:center;white-space:nowrap}#pbar.show{display:flex}#pscore{background:#0d1838ee;border:1px solid #ffdf9e;border-radius:99px;padding:6px 14px;font-size:13px}
+#field{position:relative;height:260px;background:#0d1838;border-radius:14px}#flake{position:absolute;left:40%;top:35%;width:56px;height:56px;border-radius:50%;border:0;font-size:32px;background:#ffffff22;color:#fff;cursor:pointer}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="loader"><h2>Preparing your wonderland…</h2><div><span id="bar"></span></div><p id="loadtext">Loading…</p></div>
+<div id="title"><h1>A Christmas Wonderland<br>for Avuu</h1><div><p class="hand">“Somewhere in this little winter world, I've hidden pieces of our story. Come explore, Jaanu.”</p><button class="btn" id="enter">ENTER OUR WONDERLAND</button> <button class="btn" id="together" hidden>PLAY TOGETHER</button></div></div>
+<div id="hud" class="hide">
+  <div id="top"><div class="pill" id="wallet"></div><button class="round" id="gear" aria-label="Settings">⚙</button><div class="pill" id="count"></div></div>
+  <button class="pill" id="goal"><span id="arrow"></span><span id="goaltext"></span><b>🗺</b></button>
+  <div id="mp" hidden><button class="pill" id="mpstatus"></button></div>
+  <div id="side2"><button class="round" id="jump">⤴<small>Jump</small></button><button class="round" id="crouch">⤵<small>Crouch</small></button><button class="round" id="emote">😊<small>Emote</small></button><button class="round" id="talk">💬<small>Talk</small></button></div>
+  <div id="zoom"><button class="round" id="plus">+</button><button class="round" id="minus">−</button></div>
+  <div id="side"><button class="round on" id="kiss">💋<small>Kiss</small></button><button class="round on" id="hug">🤗<small>Hug</small></button><button class="round" id="snap">📷<small>Photo</small></button><button class="round" id="cracker">🎆<small>Crackers</small></button><button class="round" id="jog">👟<small>Jog</small></button><button class="round" id="heart">❤<small>Love</small></button></div>
+</div>
+<div id="mbar"></div><div id="pbar"><span id="pscore"></span><div><button class="btn" id="throw">Throw pillow</button> <button class="btn" id="pstop">Stop</button></div></div><div id="game"></div><div id="invite"></div><div id="blind"></div>
+<div id="joy"><i></i></div><div id="caption"></div><button class="btn" id="act"></button>
+<div id="modal"><div id="card"></div></div>
+<div id="final"><div><p class="hand" id="finaltext"></p><h1>MERRY CHRISTMAS, JAANU!</h1><button class="btn" id="again">Walk a little more</button></div></div>
+<div id="fade"></div>
+<script src="photos.js"></script>
+<script>/*APP*/</script>
+</body></html>
